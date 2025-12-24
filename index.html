@@ -1,0 +1,1083 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Neon Rainbow Drawer - Telegram App</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        :root {
+            --neon-pink: #ff00ff;
+            --neon-blue: #00ffff;
+            --neon-green: #00ff00;
+            --neon-purple: #9d00ff;
+            --neon-orange: #ff5500;
+            --neon-yellow: #ffff00;
+            --dark-bg: #0a0a1a;
+            --darker-bg: #050510;
+            --panel-bg: rgba(15, 15, 40, 0.85);
+        }
+
+        body {
+            background-color: var(--dark-bg);
+            color: white;
+            min-height: 100vh;
+            overflow-x: hidden;
+            background-image: 
+                radial-gradient(circle at 10% 20%, rgba(255, 0, 255, 0.05) 0%, transparent 20%),
+                radial-gradient(circle at 90% 80%, rgba(0, 255, 255, 0.05) 0%, transparent 20%);
+        }
+
+        .container {
+            display: flex;
+            flex-direction: column;
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+            height: 100vh;
+        }
+
+        header {
+            text-align: center;
+            padding: 20px;
+            margin-bottom: 20px;
+            background: var(--panel-bg);
+            border-radius: 15px;
+            border: 1px solid rgba(255, 0, 255, 0.2);
+            box-shadow: 0 0 20px rgba(255, 0, 255, 0.1);
+        }
+
+        h1 {
+            font-size: 2.8rem;
+            margin-bottom: 10px;
+            background: linear-gradient(90deg, var(--neon-pink), var(--neon-blue), var(--neon-green));
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            text-shadow: 0 0 10px rgba(255, 0, 255, 0.3);
+        }
+
+        .subtitle {
+            color: #aaa;
+            font-size: 1.2rem;
+            margin-bottom: 15px;
+        }
+
+        .main-content {
+            display: flex;
+            flex: 1;
+            gap: 20px;
+            min-height: 0;
+        }
+
+        @media (max-width: 1024px) {
+            .main-content {
+                flex-direction: column;
+            }
+        }
+
+        /* Левая панель - холст для рисования */
+        .drawing-panel {
+            flex: 3;
+            display: flex;
+            flex-direction: column;
+            background: var(--panel-bg);
+            border-radius: 15px;
+            padding: 20px;
+            border: 1px solid rgba(0, 255, 255, 0.2);
+            box-shadow: 0 0 20px rgba(0, 255, 255, 0.1);
+        }
+
+        .canvas-container {
+            flex: 1;
+            border-radius: 10px;
+            overflow: hidden;
+            background-color: var(--darker-bg);
+            position: relative;
+        }
+
+        #drawing-canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            cursor: crosshair;
+        }
+
+        .canvas-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            background: 
+                radial-gradient(circle at 20% 30%, rgba(255, 0, 255, 0.03) 0%, transparent 50%),
+                radial-gradient(circle at 80% 70%, rgba(0, 255, 255, 0.03) 0%, transparent 50%);
+        }
+
+        .canvas-controls {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 20px;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .tool-btn {
+            background: rgba(30, 30, 60, 0.7);
+            border: 1px solid rgba(100, 100, 255, 0.3);
+            color: white;
+            padding: 10px 15px;
+            border-radius: 8px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            transition: all 0.3s;
+        }
+
+        .tool-btn:hover {
+            background: rgba(50, 50, 100, 0.8);
+            border-color: var(--neon-blue);
+            box-shadow: 0 0 10px rgba(0, 255, 255, 0.3);
+        }
+
+        .tool-btn.active {
+            background: rgba(80, 50, 150, 0.9);
+            border-color: var(--neon-purple);
+            box-shadow: 0 0 15px rgba(157, 0, 255, 0.5);
+        }
+
+        .color-picker {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+        }
+
+        .color-option {
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            cursor: pointer;
+            border: 2px solid transparent;
+            transition: transform 0.2s;
+        }
+
+        .color-option:hover {
+            transform: scale(1.2);
+        }
+
+        .color-option.active {
+            border-color: white;
+            box-shadow: 0 0 10px white;
+        }
+
+        .rainbow-mode {
+            background: linear-gradient(90deg, red, orange, yellow, green, blue, indigo, violet);
+        }
+
+        /* Правая панель - бот и команды */
+        .bot-panel {
+            flex: 2;
+            display: flex;
+            flex-direction: column;
+            background: var(--panel-bg);
+            border-radius: 15px;
+            padding: 20px;
+            border: 1px solid rgba(0, 255, 0, 0.2);
+            box-shadow: 0 0 20px rgba(0, 255, 0, 0.1);
+        }
+
+        .bot-header {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .bot-avatar {
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--neon-blue), var(--neon-purple));
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 28px;
+            box-shadow: 0 0 15px rgba(0, 255, 255, 0.5);
+        }
+
+        .bot-info h2 {
+            font-size: 1.8rem;
+            color: var(--neon-green);
+            margin-bottom: 5px;
+        }
+
+        .bot-info p {
+            color: #aaa;
+        }
+
+        .chat-container {
+            flex: 1;
+            background: rgba(10, 10, 25, 0.7);
+            border-radius: 10px;
+            padding: 15px;
+            margin-bottom: 20px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .message {
+            padding: 12px 15px;
+            border-radius: 10px;
+            max-width: 85%;
+            word-wrap: break-word;
+        }
+
+        .bot-message {
+            background: rgba(30, 60, 90, 0.8);
+            border-left: 4px solid var(--neon-blue);
+            align-self: flex-start;
+        }
+
+        .user-message {
+            background: rgba(90, 30, 90, 0.8);
+            border-right: 4px solid var(--neon-pink);
+            align-self: flex-end;
+        }
+
+        .typing-indicator {
+            display: none;
+            align-items: center;
+            gap: 5px;
+            padding: 10px;
+        }
+
+        .typing-indicator span {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--neon-blue);
+            animation: typing 1.5s infinite ease-in-out;
+        }
+
+        .typing-indicator span:nth-child(2) {
+            animation-delay: 0.2s;
+        }
+
+        .typing-indicator span:nth-child(3) {
+            animation-delay: 0.4s;
+        }
+
+        @keyframes typing {
+            0%, 60%, 100% {
+                transform: translateY(0);
+                opacity: 0.5;
+            }
+            30% {
+                transform: translateY(-10px);
+                opacity: 1;
+            }
+        }
+
+        .input-container {
+            display: flex;
+            gap: 10px;
+        }
+
+        #command-input {
+            flex: 1;
+            padding: 15px;
+            background: rgba(20, 20, 40, 0.8);
+            border: 1px solid rgba(0, 255, 255, 0.3);
+            border-radius: 10px;
+            color: white;
+            font-size: 1rem;
+        }
+
+        #command-input:focus {
+            outline: none;
+            border-color: var(--neon-blue);
+            box-shadow: 0 0 10px rgba(0, 255, 255, 0.5);
+        }
+
+        #send-btn {
+            padding: 0 25px;
+            background: linear-gradient(135deg, var(--neon-purple), var(--neon-pink));
+            border: none;
+            border-radius: 10px;
+            color: white;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        #send-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(157, 0, 255, 0.4);
+        }
+
+        .command-examples {
+            margin-top: 20px;
+            padding: 15px;
+            background: rgba(20, 20, 40, 0.5);
+            border-radius: 10px;
+        }
+
+        .command-examples h3 {
+            color: var(--neon-yellow);
+            margin-bottom: 10px;
+        }
+
+        .examples-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+            gap: 10px;
+        }
+
+        .example {
+            padding: 8px 12px;
+            background: rgba(40, 40, 80, 0.6);
+            border-radius: 6px;
+            font-size: 0.9rem;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .example:hover {
+            background: rgba(60, 60, 120, 0.8);
+            transform: translateY(-2px);
+        }
+
+        footer {
+            text-align: center;
+            margin-top: 20px;
+            padding: 15px;
+            color: #888;
+            font-size: 0.9rem;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .neon-text {
+            text-shadow: 0 0 5px currentColor;
+        }
+
+        .pulse {
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0% { opacity: 0.8; }
+            50% { opacity: 1; }
+            100% { opacity: 0.8; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1><i class="fas fa-palette"></i> Neon Rainbow Drawer</h1>
+            <p class="subtitle">Рисуйте неоновыми цветами с радужным режимом и управляйте ботом с помощью команд</p>
+            <div class="pulse" style="color: var(--neon-green);">
+                <i class="fas fa-bolt"></i> Активно для Telegram Web App
+            </div>
+        </header>
+
+        <div class="main-content">
+            <!-- Левая панель - холст для рисования -->
+            <section class="drawing-panel">
+                <div class="canvas-container">
+                    <canvas id="drawing-canvas"></canvas>
+                    <div class="canvas-overlay"></div>
+                </div>
+                
+                <div class="canvas-controls">
+                    <div style="display: flex; gap: 10px;">
+                        <button id="brush-btn" class="tool-btn active">
+                            <i class="fas fa-paint-brush"></i> Кисть
+                        </button>
+                        <button id="line-btn" class="tool-btn">
+                            <i class="fas fa-slash"></i> Линия
+                        </button>
+                        <button id="circle-btn" class="tool-btn">
+                            <i class="fas fa-circle"></i> Круг
+                        </button>
+                        <button id="rect-btn" class="tool-btn">
+                            <i class="fas fa-square"></i> Прямоугольник
+                        </button>
+                        <button id="clear-btn" class="tool-btn">
+                            <i class="fas fa-trash"></i> Очистить
+                        </button>
+                    </div>
+                    
+                    <div class="color-picker">
+                        <div class="color-option active" style="background-color: var(--neon-pink);" data-color="#ff00ff"></div>
+                        <div class="color-option" style="background-color: var(--neon-blue);" data-color="#00ffff"></div>
+                        <div class="color-option" style="background-color: var(--neon-green);" data-color="#00ff00"></div>
+                        <div class="color-option" style="background-color: var(--neon-purple);" data-color="#9d00ff"></div>
+                        <div class="color-option" style="background-color: var(--neon-orange);" data-color="#ff5500"></div>
+                        <div class="color-option" style="background-color: var(--neon-yellow);" data-color="#ffff00"></div>
+                        <button id="rainbow-btn" class="tool-btn">
+                            <i class="fas fa-rainbow"></i> Радужный режим
+                        </button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Правая панель - бот и команды -->
+            <section class="bot-panel">
+                <div class="bot-header">
+                    <div class="bot-avatar">
+                        <i class="fas fa-robot"></i>
+                    </div>
+                    <div class="bot-info">
+                        <h2>NeonDraw Bot</h2>
+                        <p>Скажите что нарисовать, и бот нарисует это на холсте</p>
+                    </div>
+                </div>
+
+                <div class="chat-container" id="chat-container">
+                    <div class="message bot-message">
+                        Привет! Я NeonDraw Bot. Просто напишите что нарисовать, например "красный круг" или "радужную спираль", и я создам это на холсте!
+                    </div>
+                    <div class="message bot-message">
+                        Попробуйте также команды: <strong>"очистить холст"</strong>, <strong>"неоновый фон"</strong>, <strong>"рисовать звезды"</strong>
+                    </div>
+                    
+                    <div class="typing-indicator" id="typing-indicator">
+                        <span></span>
+                        <span></span>
+                        <span></span>
+                    </div>
+                </div>
+
+                <div class="input-container">
+                    <input type="text" id="command-input" placeholder="Напишите команду для бота...">
+                    <button id="send-btn">Отправить</button>
+                </div>
+
+                <div class="command-examples">
+                    <h3>Примеры команд:</h3>
+                    <div class="examples-grid">
+                        <div class="example" data-command="нарисуй красный круг">нарисуй красный круг</div>
+                        <div class="example" data-command="синий квадрат">синий квадрат</div>
+                        <div class="example" data-command="радужная спираль">радужная спираль</div>
+                        <div class="example" data-command="зеленый треугольник">зеленый треугольник</div>
+                        <div class="example" data-command="очистить холст">очистить холст</div>
+                        <div class="example" data-command="неоновый фон">неоновый фон</div>
+                        <div class="example" data-command="желтая звезда">желтая звезда</div>
+                        <div class="example" data-command="фиолетовый сердечко">фиолетовый сердечко</div>
+                    </div>
+                </div>
+            </section>
+        </div>
+
+        <footer>
+            <p>Neon Rainbow Drawer для Telegram Web App | Совместимо с GitHub Pages</p>
+            <p>Используйте для рисования: мышь на компьютере или касание на мобильных устройствах</p>
+        </footer>
+    </div>
+
+    <script>
+        // Инициализация canvas
+        const canvas = document.getElementById('drawing-canvas');
+        const ctx = canvas.getContext('2d');
+        
+        // Установка размеров canvas
+        function resizeCanvas() {
+            const container = canvas.parentElement;
+            canvas.width = container.clientWidth;
+            canvas.height = container.clientHeight;
+            
+            // Перерисовываем сохраненное изображение при изменении размера
+            redrawCanvas();
+        }
+        
+        // Перерисовка сохраненного изображения
+        function redrawCanvas() {
+            if (savedImage) {
+                ctx.drawImage(savedImage, 0, 0, canvas.width, canvas.height);
+            }
+        }
+        
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+        
+        // Переменные для рисования
+        let isDrawing = false;
+        let lastX = 0;
+        let lastY = 0;
+        let currentTool = 'brush';
+        let currentColor = '#ff00ff';
+        let isRainbowMode = false;
+        let rainbowHue = 0;
+        let savedImage = null;
+        
+        // Сохраняем изображение canvas
+        function saveCanvasState() {
+            savedImage = new Image();
+            savedImage.src = canvas.toDataURL();
+        }
+        
+        // Инициализация начального состояния
+        saveCanvasState();
+        
+        // Функция для получения текущего цвета (с учетом радужного режима)
+        function getCurrentColor() {
+            if (isRainbowMode) {
+                rainbowHue = (rainbowHue + 2) % 360;
+                return `hsl(${rainbowHue}, 100%, 50%)`;
+            }
+            return currentColor;
+        }
+        
+        // Рисование линии
+        function drawLine(x1, y1, x2, y2) {
+            ctx.beginPath();
+            ctx.moveTo(x1, y1);
+            ctx.lineTo(x2, y2);
+            ctx.strokeStyle = getCurrentColor();
+            ctx.lineWidth = 3;
+            ctx.lineCap = 'round';
+            ctx.shadowBlur = 15;
+            ctx.shadowColor = getCurrentColor();
+            ctx.stroke();
+            ctx.shadowBlur = 0;
+        }
+        
+        // Рисование круга
+        function drawCircle(x, y, radius) {
+            ctx.beginPath();
+            ctx.arc(x, y, radius, 0, Math.PI * 2);
+            ctx.strokeStyle = getCurrentColor();
+            ctx.lineWidth = 3;
+            ctx.shadowBlur = 15;
+            ctx.shadowColor = getCurrentColor();
+            ctx.stroke();
+            ctx.shadowBlur = 0;
+        }
+        
+        // Рисование прямоугольника
+        function drawRect(x, y, width, height) {
+            ctx.strokeStyle = getCurrentColor();
+            ctx.lineWidth = 3;
+            ctx.shadowBlur = 15;
+            ctx.shadowColor = getCurrentColor();
+            ctx.strokeRect(x, y, width, height);
+            ctx.shadowBlur = 0;
+        }
+        
+        // Обработчики событий мыши/касания
+        canvas.addEventListener('mousedown', (e) => {
+            isDrawing = true;
+            [lastX, lastY] = [e.offsetX, e.offsetY];
+            
+            if (currentTool === 'circle' || currentTool === 'rect') {
+                saveCanvasState();
+            }
+        });
+        
+        canvas.addEventListener('mousemove', (e) => {
+            if (!isDrawing) return;
+            
+            const x = e.offsetX;
+            const y = e.offsetY;
+            
+            if (currentTool === 'brush') {
+                drawLine(lastX, lastY, x, y);
+                [lastX, lastY] = [x, y];
+            } else if (currentTool === 'line') {
+                redrawCanvas();
+                drawLine(lastX, lastY, x, y);
+            }
+        });
+        
+        canvas.addEventListener('mouseup', () => {
+            isDrawing = false;
+            saveCanvasState();
+        });
+        
+        canvas.addEventListener('mouseout', () => {
+            isDrawing = false;
+            saveCanvasState();
+        });
+        
+        // Обработчики для сенсорных устройств
+        canvas.addEventListener('touchstart', (e) => {
+            e.preventDefault();
+            const touch = e.touches[0];
+            const rect = canvas.getBoundingClientRect();
+            isDrawing = true;
+            lastX = touch.clientX - rect.left;
+            lastY = touch.clientY - rect.top;
+            
+            if (currentTool === 'circle' || currentTool === 'rect') {
+                saveCanvasState();
+            }
+        });
+        
+        canvas.addEventListener('touchmove', (e) => {
+            e.preventDefault();
+            if (!isDrawing) return;
+            
+            const touch = e.touches[0];
+            const rect = canvas.getBoundingClientRect();
+            const x = touch.clientX - rect.left;
+            const y = touch.clientY - rect.top;
+            
+            if (currentTool === 'brush') {
+                drawLine(lastX, lastY, x, y);
+                [lastX, lastY] = [x, y];
+            } else if (currentTool === 'line') {
+                redrawCanvas();
+                drawLine(lastX, lastY, x, y);
+            }
+        });
+        
+        canvas.addEventListener('touchend', () => {
+            isDrawing = false;
+            saveCanvasState();
+        });
+        
+        // Управление инструментами
+        document.getElementById('brush-btn').addEventListener('click', () => {
+            setActiveTool('brush');
+        });
+        
+        document.getElementById('line-btn').addEventListener('click', () => {
+            setActiveTool('line');
+        });
+        
+        document.getElementById('circle-btn').addEventListener('click', () => {
+            setActiveTool('circle');
+        });
+        
+        document.getElementById('rect-btn').addEventListener('click', () => {
+            setActiveTool('rect');
+        });
+        
+        document.getElementById('clear-btn').addEventListener('click', () => {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            savedImage = null;
+            addUserMessage("Очистить холст");
+            addBotMessage("Холст очищен!");
+        });
+        
+        function setActiveTool(tool) {
+            currentTool = tool;
+            
+            // Обновляем активные кнопки
+            document.querySelectorAll('.tool-btn').forEach(btn => {
+                btn.classList.remove('active');
+            });
+            
+            if (tool === 'brush') document.getElementById('brush-btn').classList.add('active');
+            if (tool === 'line') document.getElementById('line-btn').classList.add('active');
+            if (tool === 'circle') document.getElementById('circle-btn').classList.add('active');
+            if (tool === 'rect') document.getElementById('rect-btn').classList.add('active');
+        }
+        
+        // Управление цветами
+        document.querySelectorAll('.color-option').forEach(option => {
+            option.addEventListener('click', () => {
+                document.querySelectorAll('.color-option').forEach(opt => {
+                    opt.classList.remove('active');
+                });
+                option.classList.add('active');
+                currentColor = option.getAttribute('data-color');
+                isRainbowMode = false;
+                document.getElementById('rainbow-btn').classList.remove('active');
+            });
+        });
+        
+        // Радужный режим
+        document.getElementById('rainbow-btn').addEventListener('click', () => {
+            isRainbowMode = !isRainbowMode;
+            document.getElementById('rainbow-btn').classList.toggle('active', isRainbowMode);
+            
+            if (isRainbowMode) {
+                document.querySelectorAll('.color-option').forEach(opt => {
+                    opt.classList.remove('active');
+                });
+            }
+        });
+        
+        // Функциональность бота
+        const chatContainer = document.getElementById('chat-container');
+        const commandInput = document.getElementById('command-input');
+        const sendBtn = document.getElementById('send-btn');
+        const typingIndicator = document.getElementById('typing-indicator');
+        
+        // Добавление сообщений в чат
+        function addBotMessage(text) {
+            const messageDiv = document.createElement('div');
+            messageDiv.className = 'message bot-message';
+            messageDiv.textContent = text;
+            chatContainer.appendChild(messageDiv);
+            chatContainer.scrollTop = chatContainer.scrollHeight;
+        }
+        
+        function addUserMessage(text) {
+            const messageDiv = document.createElement('div');
+            messageDiv.className = 'message user-message';
+            messageDiv.textContent = text;
+            chatContainer.appendChild(messageDiv);
+            chatContainer.scrollTop = chatContainer.scrollHeight;
+        }
+        
+        // Отправка команды
+        function sendCommand() {
+            const command = commandInput.value.trim();
+            if (!command) return;
+            
+            addUserMessage(command);
+            commandInput.value = '';
+            
+            // Показать индикатор набора сообщения
+            typingIndicator.style.display = 'flex';
+            chatContainer.scrollTop = chatContainer.scrollHeight;
+            
+            // Имитация задержки ответа бота
+            setTimeout(() => {
+                typingIndicator.style.display = 'none';
+                processBotCommand(command);
+            }, 1000 + Math.random() * 1000);
+        }
+        
+        sendBtn.addEventListener('click', sendCommand);
+        
+        commandInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') sendCommand();
+        });
+        
+        // Обработка команд бота
+        function processBotCommand(command) {
+            const cmd = command.toLowerCase();
+            let response = "";
+            
+            // Очистка холста
+            if (cmd.includes('очистить') || cmd.includes('очисти')) {
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                savedImage = null;
+                response = "Холст очищен!";
+            }
+            // Изменение цвета
+            else if (cmd.includes('красный') || cmd.includes('розовый')) {
+                currentColor = '#ff00ff';
+                isRainbowMode = false;
+                updateColorPicker('#ff00ff');
+                response = "Установлен красный/розовый цвет!";
+            }
+            else if (cmd.includes('синий') || cmd.includes('голубой')) {
+                currentColor = '#00ffff';
+                isRainbowMode = false;
+                updateColorPicker('#00ffff');
+                response = "Установлен синий/голубой цвет!";
+            }
+            else if (cmd.includes('зеленый')) {
+                currentColor = '#00ff00';
+                isRainbowMode = false;
+                updateColorPicker('#00ff00');
+                response = "Установлен зеленый цвет!";
+            }
+            else if (cmd.includes('фиолетовый')) {
+                currentColor = '#9d00ff';
+                isRainbowMode = false;
+                updateColorPicker('#9d00ff');
+                response = "Установлен фиолетовый цвет!";
+            }
+            else if (cmd.includes('оранжевый')) {
+                currentColor = '#ff5500';
+                isRainbowMode = false;
+                updateColorPicker('#ff5500');
+                response = "Установлен оранжевый цвет!";
+            }
+            else if (cmd.includes('желтый')) {
+                currentColor = '#ffff00';
+                isRainbowMode = false;
+                updateColorPicker('#ffff00');
+                response = "Установлен желтый цвет!";
+            }
+            // Радужный режим
+            else if (cmd.includes('радужный') || cmd.includes('радуга')) {
+                isRainbowMode = true;
+                document.getElementById('rainbow-btn').classList.add('active');
+                response = "Включен радужный режим!";
+            }
+            // Рисование фигур
+            else if (cmd.includes('круг')) {
+                drawRandomCircle();
+                response = "Нарисован случайный круг!";
+            }
+            else if (cmd.includes('квадрат') || cmd.includes('прямоугольник')) {
+                drawRandomRect();
+                response = "Нарисован случайный прямоугольник!";
+            }
+            else if (cmd.includes('треугольник')) {
+                drawRandomTriangle();
+                response = "Нарисован случайный треугольник!";
+            }
+            else if (cmd.includes('звезд') || cmd.includes('звезда')) {
+                drawRandomStar();
+                response = "Нарисована случайная звезда!";
+            }
+            else if (cmd.includes('сердечк') || cmd.includes('сердце')) {
+                drawRandomHeart();
+                response = "Нарисовано случайное сердечко!";
+            }
+            else if (cmd.includes('спираль')) {
+                drawSpiral();
+                response = "Нарисована спираль!";
+            }
+            else if (cmd.includes('фон')) {
+                drawNeonBackground();
+                response = "Добавлен неоновый фон!";
+            }
+            else {
+                response = "Не совсем понял команду. Попробуйте сказать 'нарисуй круг' или 'очистить холст'.";
+            }
+            
+            addBotMessage(response);
+        }
+        
+        // Обновление выбора цвета
+        function updateColorPicker(color) {
+            document.querySelectorAll('.color-option').forEach(opt => {
+                opt.classList.remove('active');
+                if (opt.getAttribute('data-color') === color) {
+                    opt.classList.add('active');
+                }
+            });
+            document.getElementById('rainbow-btn').classList.remove('active');
+        }
+        
+        // Функции рисования фигур для бота
+        function drawRandomCircle() {
+            saveCanvasState();
+            const x = Math.random() * (canvas.width - 100) + 50;
+            const y = Math.random() * (canvas.height - 100) + 50;
+            const radius = Math.random() * 40 + 20;
+            
+            ctx.beginPath();
+            ctx.arc(x, y, radius, 0, Math.PI * 2);
+            ctx.strokeStyle = getCurrentColor();
+            ctx.lineWidth = 3;
+            ctx.shadowBlur = 15;
+            ctx.shadowColor = getCurrentColor();
+            ctx.stroke();
+            ctx.shadowBlur = 0;
+            
+            saveCanvasState();
+        }
+        
+        function drawRandomRect() {
+            saveCanvasState();
+            const x = Math.random() * (canvas.width - 120) + 20;
+            const y = Math.random() * (canvas.height - 120) + 20;
+            const width = Math.random() * 80 + 40;
+            const height = Math.random() * 80 + 40;
+            
+            ctx.strokeStyle = getCurrentColor();
+            ctx.lineWidth = 3;
+            ctx.shadowBlur = 15;
+            ctx.shadowColor = getCurrentColor();
+            ctx.strokeRect(x, y, width, height);
+            ctx.shadowBlur = 0;
+            
+            saveCanvasState();
+        }
+        
+        function drawRandomTriangle() {
+            saveCanvasState();
+            const x = Math.random() * (canvas.width - 100) + 50;
+            const y = Math.random() * (canvas.height - 100) + 50;
+            const size = Math.random() * 40 + 30;
+            
+            ctx.beginPath();
+            ctx.moveTo(x, y - size);
+            ctx.lineTo(x - size, y + size);
+            ctx.lineTo(x + size, y + size);
+            ctx.closePath();
+            
+            ctx.strokeStyle = getCurrentColor();
+            ctx.lineWidth = 3;
+            ctx.shadowBlur = 15;
+            ctx.shadowColor = getCurrentColor();
+            ctx.stroke();
+            ctx.shadowBlur = 0;
+            
+            saveCanvasState();
+        }
+        
+        function drawRandomStar() {
+            saveCanvasState();
+            const x = Math.random() * (canvas.width - 100) + 50;
+            const y = Math.random() * (canvas.height - 100) + 50;
+            const radius = Math.random() * 30 + 20;
+            const spikes = 5;
+            
+            ctx.beginPath();
+            let rotation = Math.PI / 2 * 3;
+            let step = Math.PI / spikes;
+            
+            ctx.moveTo(x, y - radius);
+            for (let i = 0; i < spikes; i++) {
+                ctx.lineTo(
+                    x + Math.cos(rotation) * radius,
+                    y + Math.sin(rotation) * radius
+                );
+                rotation += step;
+                
+                ctx.lineTo(
+                    x + Math.cos(rotation) * (radius * 0.5),
+                    y + Math.sin(rotation) * (radius * 0.5)
+                );
+                rotation += step;
+            }
+            ctx.lineTo(x, y - radius);
+            ctx.closePath();
+            
+            ctx.strokeStyle = getCurrentColor();
+            ctx.lineWidth = 3;
+            ctx.shadowBlur = 15;
+            ctx.shadowColor = getCurrentColor();
+            ctx.stroke();
+            ctx.shadowBlur = 0;
+            
+            saveCanvasState();
+        }
+        
+        function drawRandomHeart() {
+            saveCanvasState();
+            const x = Math.random() * (canvas.width - 100) + 50;
+            const y = Math.random() * (canvas.height - 100) + 50;
+            const size = Math.random() * 20 + 15;
+            
+            ctx.beginPath();
+            const topCurveHeight = size * 0.8;
+            ctx.moveTo(x, y + size);
+            // верхняя левая кривая
+            ctx.bezierCurveTo(
+                x, y, 
+                x - size, y, 
+                x - size, y + topCurveHeight
+            );
+            // нижняя левая кривая
+            ctx.bezierCurveTo(
+                x - size, y + (size + topCurveHeight) / 2, 
+                x, y + (size + topCurveHeight) / 2, 
+                x, y + size
+            );
+            // нижняя правая кривая
+            ctx.bezierCurveTo(
+                x, y + (size + topCurveHeight) / 2, 
+                x + size, y + (size + topCurveHeight) / 2, 
+                x + size, y + topCurveHeight
+            );
+            // верхняя правая кривая
+            ctx.bezierCurveTo(
+                x + size, y, 
+                x, y, 
+                x, y + size
+            );
+            
+            ctx.closePath();
+            ctx.strokeStyle = getCurrentColor();
+            ctx.lineWidth = 3;
+            ctx.shadowBlur = 15;
+            ctx.shadowColor = getCurrentColor();
+            ctx.stroke();
+            ctx.shadowBlur = 0;
+            
+            saveCanvasState();
+        }
+        
+        function drawSpiral() {
+            saveCanvasState();
+            const centerX = canvas.width / 2;
+            const centerY = canvas.height / 2;
+            const maxRadius = Math.min(canvas.width, canvas.height) / 3;
+            
+            ctx.beginPath();
+            for (let angle = 0; angle < Math.PI * 10; angle += 0.1) {
+                const radius = angle * 5;
+                if (radius > maxRadius) break;
+                
+                const x = centerX + Math.cos(angle) * radius;
+                const y = centerY + Math.sin(angle) * radius;
+                
+                if (angle === 0) {
+                    ctx.moveTo(x, y);
+                } else {
+                    ctx.lineTo(x, y);
+                }
+            }
+            
+            ctx.strokeStyle = getCurrentColor();
+            ctx.lineWidth = 3;
+            ctx.shadowBlur = 15;
+            ctx.shadowColor = getCurrentColor();
+            ctx.stroke();
+            ctx.shadowBlur = 0;
+            
+            saveCanvasState();
+        }
+        
+        function drawNeonBackground() {
+            saveCanvasState();
+            
+            // Создаем градиентный фон
+            const gradient = ctx.createRadialGradient(
+                canvas.width / 2, canvas.height / 2, 0,
+                canvas.width / 2, canvas.height / 2, Math.max(canvas.width, canvas.height) / 2
+            );
+            gradient.addColorStop(0, 'rgba(10, 10, 30, 0.1)');
+            gradient.addColorStop(1, 'rgba(100, 20, 100, 0.2)');
+            
+            ctx.fillStyle = gradient;
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            
+            // Добавляем неоновые точки
+            for (let i = 0; i < 50; i++) {
+                const x = Math.random() * canvas.width;
+                const y = Math.random() * canvas.height;
+                const radius = Math.random() * 3 + 1;
+                const hue = Math.random() * 360;
+                
+                ctx.beginPath();
+                ctx.arc(x, y, radius, 0, Math.PI * 2);
+                ctx.fillStyle = `hsla(${hue}, 100%, 70%, 0.7)`;
+                ctx.shadowBlur = 10;
+                ctx.shadowColor = `hsl(${hue}, 100%, 70%)`;
+                ctx.fill();
+            }
+            
+            ctx.shadowBlur = 0;
+            saveCanvasState();
+        }
+        
+        // Обработка примеров команд
+        document.querySelectorAll('.example').forEach(example => {
+            example.addEventListener('click', () => {
+                const command = example.getAttribute('data-command');
+                commandInput.value = command;
+                sendCommand();
+            });
+        });
+        
+        // Инициализация начального сообщения
+        setTimeout(() => {
+            addBotMessage("Готов к рисованию! Вы можете сказать 'нарисуй радужный круг' или выбрать команду из примеров ниже.");
+        }, 1000);
+    </script>
+</body>
+</html>
